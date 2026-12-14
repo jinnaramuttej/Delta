@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEY - AI Operating System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #0F172A;
+            min-height: 100vh;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 40px 20px; }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 60px;
+        }
+        
+        .header h1 { font-size: 48px; font-weight: 700; margin-bottom: 10px; }
+        .header p { font-size: 18px; opacity: 0.9; }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.2);
+        }
+        
+        .card-icon { font-size: 48px; margin-bottom: 16px; }
+        .card h3 { font-size: 20px; font-weight: 600; margin-bottom: 10px; color: #0F172A; }
+        .card p { font-size: 14px; color: #475569; line-height: 1.6; }
+        
+        .card-link {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .card-link:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* AI AGENT WIDGET - FLOATING CHAT BUBBLE */
+        .ai-widget {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999;
+        }
+        
+        .ai-bubble {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+            font-size: 28px;
+            border: 3px solid white;
+            animation: pulse-float 2s infinite;
+        }
+        
+        .ai-bubble:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+        }
+        
+        @keyframes pulse-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .ai-bubble.listening {
+            animation: pulse-listen 1s infinite;
+        }
+        
+        @keyframes pulse-listen {
+            0% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(102, 126, 234, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0); }
+        }
+        
+        /* CHAT PANEL */
+        .chat-panel {
+            position: fixed;
+            bottom: 120px;
+            right: 30px;
+            width: 380px;
+            height: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 9998;
+        }
+        
+        .chat-panel.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+        
+        .chat-header .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        
+        .chat-header .close-btn:hover {
+            background: rgba(255,255,255,0.4);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .message.user {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            align-self: flex-end;
+            max-width: 85%;
+            margin-left: 20px;
+        }
+        
+        .message.ai {
+            background: #f0f0f0;
+            color: #0F172A;
+            align-self: flex-start;
+            max-width: 85%;
+            margin-right: 20px;
+        }
+        
+        .message.ai.action {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border-left: 3px solid #667eea;
+            color: #667eea;
+            font-weight: 500;
+        }
+        
+        .chat-input-area {
+            padding: 16px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 13px;
+            resize: none;
+            max-height: 80px;
+            font-family: inherit;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .voice-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .voice-btn:hover { transform: scale(1.1); }
+        .voice-btn.recording { animation: blink-voice 0.6s infinite; }
+        
+        @keyframes blink-voice {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.5; }
+        }
+        
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .send-btn:hover { transform: scale(1.1); }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #10B981;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🤖 HEY - Your AI Operating System</h1>
+        <p>Control everything with voice • Ask about your emails • Manage your life</p>
+    </div>
+    
+    <div class="dashboard">
+        <div class="card">
+            <div class="card-icon">📊</div>
+            <h3>Dashboard</h3>
+            <p>Monitor your business metrics, performance indicators, and key statistics in real-time.</p>
+            <a href="main.html" class="card-link">Open Dashboard →</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-icon">👥</div>
+            <h3>Hiring</h3>
+            <p>Manage job openings, screen candidates, schedule interviews, and build your team.</p>
+            <a href="hiring.html" class="card-link">Go to Hiring →</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-icon">⚖️</div>
+            <h3>Legal</h3>
+            <p>Generate contracts, review documents, and track compliance with AI assistance.</p>
+            <a href="legal.html" class="card-link">Legal Documents →</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-icon">💰</div>
+            <h3>Finance</h3>
+            <p>Track expenses, manage budgets, analyze cash flow, and forecast revenue.</p>
+            <a href="finance.html" class="card-link">Finance Dashboard →</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-icon">📧</div>
+            <h3>Gmail</h3>
+            <p>Check your emails, read important messages, and stay connected with your team.</p>
+            <a href="https://gmail.com" class="card-link" target="_blank">Open Gmail →</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-icon">📱</div>
+            <h3>Voice Control</h3>
+            <p>Use the floating AI agent (bottom right) to control everything with your voice.</p>
+            <div style="margin-top: 16px; padding: 12px; background: #f0f0f0; border-radius: 10px; font-size: 12px; color: #666;">
+                <strong>Try saying:</strong><br>
+                "What emails do I have?"<br>
+                "Open Gmail"<br>
+                "Show hiring dashboard"<br>
+                "Check compliance"
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI AGENT WIDGET -->
+<div class="ai-widget">
+    <!-- Floating Chat Bubble -->
+    <div class="ai-bubble" onclick="toggleChatPanel()" title="Click to chat with AI Agent">
+        🤖
+    </div>
+    
+    <!-- Chat Panel -->
+    <div class="chat-panel">
+        <div class="chat-header">
+            <div>
+                HEY AI Agent
+                <span class="status-indicator"></span>
+            </div>
+            <button class="close-btn" onclick="toggleChatPanel()">✕</button>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai">
+                👋 Hi! I'm your AI assistant. Ask me anything:
+                <br><br>
+                • "What emails do I have?"
+                <br>• "Open Gmail"
+                <br>• "Show legal documents"
+                <br>• "Create an NDA"
+                <br>• "Check hiring status"
+            </div>
+        </div>
+        
+        <div class="chat-input-area">
+            <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceRecording()" title="Click to speak">🎤</button>
+            <textarea id="chatInput" class="chat-input" placeholder="Type or speak..." rows="1"></textarea>
+            <button class="send-btn" onclick="sendMessage()">→</button>
+        </div>
+    </div>
+</div>
+
+<script src="ai-agent.js"></script>
+<script>
+    // ===== GMAIL OAUTH CONFIGURATION =====
+    const GMAIL_CONFIG = {
+        CLIENT_ID: '797732883235-iau7l0b74nb5nr0afo40tbquoqbf5784.apps.googleusercontent.com',
+        SCOPES: 'https://www.googleapis.com/auth/gmail.readonly',
+        REDIRECT_URI: 'http://localhost:3000/main.html',
+        // For implicit flow (token in hash)
+        RESPONSE_TYPE: 'token',
+        // For authorization code flow (more secure, requires backend)
+        // RESPONSE_TYPE: 'code'
+    };
+    
+    // Gmail Authentication
+    function gmailAuth() {
+        if (GMAIL_CONFIG.CLIENT_ID === 'YOUR_CLIENT_ID.apps.googleusercontent.com') {
+            alert('❌ Gmail Client ID not configured.\n\nSteps:\n1. Go to https://console.cloud.google.com/\n2. Create project "HEY AI Agent"\n3. Enable Gmail API\n4. Create OAuth 2.0 credentials\n5. Copy Client ID to GMAIL_CONFIG in main.html\n\nSee GMAIL_SETUP.md for detailed instructions.');
+            return;
+        }
+        
+        // Build auth URL
+        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+            `client_id=${GMAIL_CONFIG.CLIENT_ID}&` +
+            `redirect_uri=${encodeURIComponent(GMAIL_CONFIG.REDIRECT_URI)}&` +
+            `response_type=token&` +
+            `scope=${encodeURIComponent(GMAIL_CONFIG.SCOPES)}&` +
+            `prompt=login`;
+        
+        console.log('🔐 Opening Gmail auth popup...');
+        console.log('Auth URL:', authUrl.substring(0, 100) + '...');
+        
+        // Open popup and track it
+        const authPopup = window.open(authUrl, 'gmail-auth', 'width=600,height=700,popup=true');
+        
+        if (!authPopup) {
+            alert('❌ Popup blocked! Please allow popups for this site and try again.');
+            return;
+        }
+        
+        // Poll parent window for token (timeout after 5 min)
+        let checkCount = 0;
+        const checkInterval = setInterval(() => {
+            checkCount++;
+            
+            // Stop after 5 minutes
+            if (checkCount > 300) {
+                clearInterval(checkInterval);
+                console.log('⏱️ Auth timeout - user may have cancelled');
+                return;
+            }
+            
+            // Check if token was set
+            const token = localStorage.getItem('gmailAccessToken');
+            if (token) {
+                clearInterval(checkInterval);
+                console.log('✅ Token detected in localStorage');
+                
+                // Update AI Agent
+                if (window.aiAgent) {
+                    window.aiAgent.gmailAccessToken = token;
+                    window.aiAgent.addMessage('✅ Gmail authenticated! Try: "What emails do I have?"', 'ai');
+                    window.aiAgent.speak('Gmail authenticated successfully');
+                }
+            }
+        }, 1000);
+        
+        // Close popup checker
+        setTimeout(() => {
+            if (authPopup && !authPopup.closed) {
+                try {
+                    authPopup.close();
+                } catch (e) {
+                    console.log('Popup already closed');
+                }
+            }
+        }, 5 * 60 * 1000); // 5 minutes
+    }
+    
+    // Handle OAuth callback - Works with popup AND redirect
+    function handleOAuthCallback() {
+        const hash = window.location.hash;
+        const search = window.location.search;
+        
+        // Check hash (popup/redirect flow)
+        if (hash.includes('access_token')) {
+            const params = new URLSearchParams(hash.substring(1));
+            const token = params.get('access_token');
+            const expiresIn = params.get('expires_in');
+            
+            if (token) {
+                localStorage.setItem('gmailAccessToken', token);
+                if (expiresIn) {
+                    localStorage.setItem('gmailTokenExpiry', Date.now() + parseInt(expiresIn) * 1000);
+                }
+                
+                if (window.aiAgent) {
+                    window.aiAgent.gmailAccessToken = token;
+                    window.aiAgent.addMessage('✅ Gmail authenticated successfully!', 'ai');
+                    window.aiAgent.speak('Gmail authenticated. You can now check your emails.');
+                }
+                console.log('✅ Gmail token saved:', token.substring(0, 20) + '...');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        
+        // Check if opener window exists (popup callback)
+        if (window.opener && window.opener.aiAgent) {
+            if (hash.includes('access_token')) {
+                const params = new URLSearchParams(hash.substring(1));
+                const token = params.get('access_token');
+                if (token) {
+                    window.opener.localStorage.setItem('gmailAccessToken', token);
+                    window.opener.aiAgent.gmailAccessToken = token;
+                    window.opener.aiAgent.addMessage('✅ Gmail authenticated successfully!', 'ai');
+                    window.opener.aiAgent.speak('Gmail authenticated. You can now check your emails.');
+                    console.log('✅ Token passed to parent window');
+                    window.close();
+                }
+            }
+        }
+    }
+    
+    window.addEventListener('load', handleOAuthCallback);
+    handleOAuthCallback(); // Call immediately too
+    
+    // Toggle chat panel
+    function toggleChatPanel() {
+        const panel = document.querySelector('.chat-panel');
+        panel.classList.toggle('active');
+    }
+    
+    // Send message
+    function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const msg = input.value.trim();
+        if (!msg) return;
+        
+        addMessage(msg, 'user');
+        input.value = '';
+        
+        // Send to AI agent
+        window.aiAgent.processCommand(msg);
+    }
+    
+    // Add message to chat
+    function addMessage(text, role) {
+        const container = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${role}`;
+        msgDiv.textContent = text;
+        container.appendChild(msgDiv);
+        container.scrollTop = container.scrollHeight;
+    }
+    
+    // Voice recording
+    function toggleVoiceRecording() {
+        window.aiAgent.toggleVoiceRecording();
+    }
+    
+    // Enter key to send
+    document.getElementById('chatInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    
+    console.log('✅ HEY AI Agent loaded');
+    console.log('📧 Gmail OAuth ready - see GMAIL_SETUP.md');
+</script>
+
+</body>
+</html>
